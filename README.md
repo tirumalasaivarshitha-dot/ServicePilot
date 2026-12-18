@@ -93,15 +93,29 @@ ServicePilot/
 │   ├── routes/          # REST API routes
 │   ├── scripts/         # Admin initialization and optional seeders
 │   ├── services/        # Assignment, SLA, audit, and domain logic
-│   └── tests/           # Vitest and Supertest suites
-├── docs/                # Architecture, testing, and AI-use documentation
+│   ├── tests/           # Vitest and Supertest suites
+│   ├── utils/           # Shared backend utilities
+│   ├── validators/      # Request validation
+│   ├── app.js
+│   ├── server.js
+│   └── package.json
+├── docs/
+│   ├── screenshots/
+│   │   ├── application/
+│   │   └── code0/
+│   ├── ARCHITECTURE.md
+│   ├── CODEZERO_USAGE.md
+│   └── TESTING.md
 └── frontend/
-    └── src/
-        ├── components/
-        ├── context/
-        ├── layouts/
-        ├── pages/
-        └── services/
+    ├── public/
+    ├── src/
+    │   ├── components/
+    │   ├── context/
+    │   ├── layouts/
+    │   ├── pages/
+    │   └── services/
+    ├── package.json
+    └── vite.config.js
 ```
 
 ## Database Design
@@ -162,11 +176,9 @@ Ticket list endpoints support search, status/priority/category filters, sorting,
 - MongoDB Atlas or a local MongoDB instance
 - Git for cloning the source
 
-Replace `OWNER` and `REPOSITORY` with the eventual GitHub organization/user and repository names.
-
 ```powershell
-git clone https://github.com/OWNER/REPOSITORY.git
-Set-Location REPOSITORY
+git clone https://github.com/tirumalasaivarshitha-dot/ServicePilot.git
+Set-Location ServicePilot
 Set-Location backend
 npm ci
 Copy-Item .env.example .env
@@ -190,7 +202,7 @@ Edit the local `backend/.env` created from the safe template. Configure:
 | `INITIAL_ADMIN_EMAIL` | Email for the first administrator |
 | `INITIAL_ADMIN_PASSWORD` | Unique initial admin password (minimum 8 characters) |
 
-The frontend template defaults `VITE_API_URL` to the local backend. Never commit local `.env` files.
+The [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example) files contain placeholders/local defaults, not deployment secrets. Copy each example to `.env`, then set the backend MongoDB URI, a unique JWT secret, and initial administrator email/password locally. The frontend template defaults `VITE_API_URL` to the local backend. Never commit or share local `.env` files or their values.
 
 Start MongoDB, then start the backend and frontend in separate terminals:
 
@@ -217,19 +229,13 @@ Set-Location backend
 npm run admin:init
 ```
 
-### Local Demo Credentials (Optional Seed)
+### Demo Account Setup
 
-The optional seed script provides the local demo accounts below. **It is destructive:** it deletes and recreates users, tickets, counters, and knowledge articles. Run `npm run seed` only against a disposable local database; never use it with Atlas data you need to preserve. The script refuses to run when `NODE_ENV=production`. The credentials listed here are development-only and must never be reused in a shared or production environment.
+For a safe setup, configure `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` in the local backend `.env`, then run `npm run admin:init` from `backend`. Sign in with the administrator values you set locally. Create employee accounts through registration; create technician invitations in the administrator interface and then register technicians using those invitations. Approve both account types before they sign in.
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | `admin@servicepilot.dev` | `Admin123!` |
-| Employee | `employee1@servicepilot.dev` | `Employee123!` |
-| Technician | `network@servicepilot.dev` | `Technician123!` |
+An optional seed script creates a local demo dataset, including role-based demo accounts. **It is destructive:** it deletes and recreates users, tickets, counters, and knowledge articles. Run `npm run seed` only against a disposable local database; never use it with data you need to preserve. The script refuses to run when `NODE_ENV=production`. Demo passwords are intentionally not listed in this documentation; do not reuse development credentials in a shared or production environment.
 
-These accounts are created only by the optional seed script. For a non-destructive setup, initialize an admin and register/approve accounts instead.
-
-To initialize only the common troubleshooting articles, run `npm run seed:knowledge` from `backend`. This separate command is development-only and inserts missing articles without deleting or overwriting existing records. It requires an active administrator account.
+To initialize only the common troubleshooting articles, run `npm run seed:knowledge` from `backend`. This development-only command inserts missing articles without deleting or overwriting existing records. It requires an active administrator account.
 
 ## Priority Algorithm
 
@@ -260,28 +266,36 @@ Administrators can change targets through SLA settings. Resolved tickets calcula
 
 ## Testing
 
+Run the backend automated tests and frontend production build from separate terminals or sequentially from the repository root:
+
 ```powershell
 Set-Location .\backend
 npm test
+Set-Location ..\frontend
+npm run build
 ```
 
-Latest verification: `npm test` passed **49 tests across 8 files**. `npm run build` succeeded; Vite reported an approximately 885 kB minified JavaScript chunk advisory. `npm run lint` exited with code 0 and three warnings (one Fast Refresh warning and two effect-related warnings). The running frontend and backend health endpoint both returned HTTP 200. The authenticated browser session verified employee pages against the running application, including zero-ticket empty states, the SLA preview, and knowledge articles. Sign-in/sign-up role choices were visible. Ticket details rendered from a synthetic browser-only response because the signed-in employee has no tickets.
-
-No registration, account approval, ticket submission, or ticket lifecycle changes were made against the connected database. Automated controller tests use model mocks; Atlas persistence and technician/admin browser sessions remain unverified. See [docs/TESTING.md](docs/TESTING.md) for exact scope and limitations.
+Verified for this submission: backend tests passed (**49 tests across 8 files**) and the frontend production build succeeded. Vite reported a large-chunk advisory for the approximately 885 kB minified JavaScript bundle; the build completed successfully. These checks do not verify live MongoDB persistence. Backend test scope and limitations are documented in [docs/TESTING.md](docs/TESTING.md).
 
 ## Screenshots
 
-No screenshots are currently committed. Add genuine screenshots after running the application with appropriate test accounts; do not include tokens, credentials, or personal data.
+The following are screenshots of the running application in `docs/screenshots/application/`:
 
-- Login/register
-- Employee dashboard
-- Technician dashboard
-- Administrator dashboard
-- Ticket details
+| Screen | Screenshot |
+|---|---|
+| Login | ![ServicePilot login screen](docs/screenshots/application/01-login.png) |
+| Registration | ![ServicePilot registration screen](docs/screenshots/application/02-registration.png) |
+| Administrator dashboard | ![ServicePilot administrator dashboard](docs/screenshots/application/03-admin-dashboard.png) |
+| Account approval and employee management | ![ServicePilot account approval screen](docs/screenshots/application/04-account-approval.png) |
+| Administrator ticket management | ![ServicePilot ticket management screen](docs/screenshots/application/05-admin-tickets.png) |
+| Knowledge base | ![ServicePilot knowledge base](docs/screenshots/application/06-knowledge-base.png) |
+| Employee dashboard | ![ServicePilot employee dashboard](docs/screenshots/application/07-employee-dashboard.png) |
+| Ticket creation | ![ServicePilot ticket creation form](docs/screenshots/application/08-create-ticket.png) |
+| Employee ticket list | ![ServicePilot employee ticket list](docs/screenshots/application/09-my-tickets.png) |
 
-## AI Tool Documentation
+## CodeZero Review Activities
 
-CodeZero activity documentation is in [docs/CODEZERO_USAGE.md](docs/CODEZERO_USAGE.md). Activities remain marked pending unless supported by genuine CodeZero session evidence.
+CodeZero was used through OpenRouter to review the existing application. The three activities, prompts, findings, independent verification, and screenshot evidence are documented in [docs/CODEZERO_USAGE.md](docs/CODEZERO_USAGE.md).
 
 ## Known Limitations
 
